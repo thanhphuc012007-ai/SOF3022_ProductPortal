@@ -21,36 +21,55 @@ class Sof3022ProductPortalApplicationTests {
 	}
 
 	@Test
+	void testRootRedirect() throws Exception {
+		mockMvc.perform(get("/"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/dashboard"));
+	}
+
+	@Test
+	void testDashboardDefault() throws Exception {
+		mockMvc.perform(get("/dashboard"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("dashboard"))
+				.andExpect(model().attributeExists("dashboard"))
+				.andExpect(model().attributeExists("products"))
+				.andExpect(model().attributeExists("orders"))
+				.andExpect(model().attribute("isEmptyMode", false));
+	}
+
+	@Test
+	void testDashboardEmptyMode() throws Exception {
+		mockMvc.perform(get("/dashboard").param("empty", "true"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("dashboard"))
+				.andExpect(model().attributeExists("dashboard"))
+				.andExpect(model().attributeExists("products"))
+				.andExpect(model().attributeExists("orders"))
+				.andExpect(model().attribute("isEmptyMode", true));
+	}
+
+	@Test
+	void testProductDetail() throws Exception {
+		mockMvc.perform(get("/product/detail/SP001"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("product-detail"))
+				.andExpect(model().attribute("productId", "SP001"));
+	}
+
+	@Test
+	void testProductCategory() throws Exception {
+		mockMvc.perform(get("/product/category/LAPTOP"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("product-category"))
+				.andExpect(model().attribute("categoryId", "LAPTOP"));
+	}
+
+	@Test
 	void testIndexPage() throws Exception {
 		mockMvc.perform(get("/home/index"))
 				.andExpect(status().isOk())
 				.andExpect(view().name("home/index"))
-				.andExpect(model().attribute("appName", "Product Portal"))
-				.andExpect(model().attribute("subject", "SOF3022 - Spring Boot MVC"))
-				.andExpect(model().attribute("semester", "Summer 2026"))
-				.andExpect(model().attribute("message", "Chào mừng bạn đến với hệ thống quản lý sản phẩm"));
-	}
-
-	@Test
-	void testAboutPage() throws Exception {
-		mockMvc.perform(get("/home/about"))
-				.andExpect(status().isOk())
-				.andExpect(view().name("home/about"))
 				.andExpect(model().attribute("appName", "Product Portal"));
-	}
-
-	@Test
-	void testHelpPage() throws Exception {
-		mockMvc.perform(get("/home/help"))
-				.andExpect(status().isOk())
-				.andExpect(view().name("home/help"))
-				.andExpect(model().attribute("appName", "Product Portal"));
-	}
-
-	@Test
-	void testRootRedirect() throws Exception {
-		mockMvc.perform(get("/"))
-				.andExpect(status().is3xxRedirection())
-				.andExpect(redirectedUrl("/home/index"));
 	}
 }

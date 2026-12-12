@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab 3 - Dashboard Bán Hàng</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<div class="container">
+
+    <!-- Thanh chuyển đổi chế độ kiểm tra dữ liệu mẫu / dữ liệu rỗng -->
+    <div class="test-toolbar">
+        <span><strong>Chế độ kiểm tra:</strong></span>
+        <a th:href="@{/dashboard}" class="btn" th:classappend="${!isEmptyMode} ? 'btn-active' : ''">Dữ liệu đầy đủ</a>
+        <a th:href="@{/dashboard(empty=true)}" class="btn" th:classappend="${isEmptyMode} ? 'btn-active' : ''">Test dữ liệu rỗng</a>
+    </div>
+
+    <!-- =============================================================== -->
+    <!-- BÀI 1 & BÀI 2: THÔNG TIN TỔNG QUAN VÀ ĐỊNH DẠNG DỮ LIỆU DASHBOARD -->
+    <!-- =============================================================== -->
+    <header class="dashboard-header card">
+        <div class="header-main">
+            <!-- Tên cửa hàng viết hoa chữ cái đầu mỗi từ bằng #strings.capitalizeWords -->
+            <h1 th:text="${#strings.capitalizeWords(dashboard.shopName)}">Tên Cửa Hàng</h1>
+            <!-- Mô tả ngắn của cửa hàng -->
+            <p class="description" th:text="${dashboard.description}">Mô tả ngắn của cửa hàng</p>
+        </div>
+
+        <div class="header-meta">
+            <!-- Tên quản trị viên -->
+            <p><strong>Quản trị viên:</strong> <span th:text="${dashboard.adminName}">Admin</span></p>
+            <!-- Thời gian cập nhật theo định dạng ngày/tháng/năm giờ:phút bằng #dates.format -->
+            <p><strong>Cập nhật gần nhất:</strong> 
+               <span class="meta-time" th:text="${#dates.format(dashboard.updatedAt, 'dd/MM/yyyy HH:mm')}">01/01/2026 00:00</span>
+            </p>
+        </div>
+
+        <!-- Thẻ thống kê chỉ số kinh doanh -->
+        <div class="metrics-grid">
+            <!-- Số lượng sản phẩm -->
+            <div class="metric-card">
+                <span class="metric-title">Số lượng sản phẩm</span>
+                <span class="metric-value" th:text="${dashboard.productCount}">0</span>
+            </div>
+
+            <!-- Số lượng đơn hàng trong ngày & trạng thái điều kiện -->
+            <div class="metric-card">
+                <span class="metric-title">Đơn hàng trong ngày</span>
+                <span class="metric-value" th:text="${dashboard.orderToday}">0</span>
+                <!-- Toán tử điều kiện: Nếu đơn hàng > 0 hiển thị "Có đơn hàng mới", = 0 hiển thị "Chưa có đơn hàng" -->
+                <span class="badge" 
+                      th:classappend="${dashboard.orderToday > 0} ? 'badge-success' : 'badge-secondary'"
+                      th:text="${dashboard.orderToday > 0 ? 'Có đơn hàng mới' : 'Chưa có đơn hàng'}">
+                </span>
+            </div>
+
+            <!-- Tổng doanh thu trong ngày & định dạng tiền tệ + trạng thái kinh doanh -->
+            <div class="metric-card">
+                <span class="metric-title">Doanh thu trong ngày</span>
+                <!-- Doanh thu có dấu phân tách hàng nghìn bằng #numbers.formatDecimal -->
+                <span class="metric-value text-primary">
+                    <span th:text="${#numbers.formatDecimal(dashboard.revenueToday, 0, 'COMMA', 0, 'POINT')}">0</span> VNĐ
+                </span>
+                <!-- Toán tử điều kiện: Doanh thu > 10.000.000 hiển thị "Doanh thu tốt", ngược lại hiển thị "Cần cải thiện" -->
+                <span class="badge" 
+                      th:classappend="${dashboard.revenueToday > 10000000} ? 'badge-success' : 'badge-warning'"
+                      th:text="${dashboard.revenueToday > 10000000 ? 'Doanh thu tốt' : 'Cần cải thiện'}">
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- =============================================================== -->
+    <!-- BÀI 3 & BÀI 4: KHU VỰC SẢN PHẨM NỔI BẬT                         -->
+    <!-- =============================================================== -->
+    <section class="card section-area">
+        <div class="section-header">
+            <h2>Khu Vực Sản Phẩm Nổi Bật</h2>
+            <span class="badge badge-info" th:text="'Tổng số: ' + ${#lists.size(products)} + ' sản phẩm'">Tổng số: 0</span>
+        </div>
+
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">STT</th>
+                    <th style="width: 90px;">Hình ảnh</th>
+                    <th style="width: 100px;">Mã SP</th>
+                    <th>Tên sản phẩm</th>
+                    <th style="width: 130px;">Nhóm hàng</th>
+                    <th style="width: 130px;">Giá bán</th>
+                    <th style="width: 110px;">Tồn kho</th>
+                    <th style="width: 120px;">Trạng thái</th>
+                    <th style="width: 100px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Vòng lặp th:each duyệt danh sách sản phẩm -->
+                <!-- Sử dụng th:classappend kết hợp st.last: Sản phẩm cuối không hiển thị đường kẻ phân cách -->
+                <tr th:each="item, st : ${products}" th:classappend="${st.last} ? 'no-border' : ''">
+                    <!-- Số thứ tự bắt đầu từ 1 bằng st.count -->
+                    <td class="text-center" th:text="${st.count}">1</td>
+
+                    <!-- Render ảnh động theo tên file bằng th:src -->
+                    <td class="text-center">
+                        <img th:src="@{|/images/${item.image}|}" th:alt="${item.name}" width="60" height="60" class="product-thumb">
+                    </td>
+
+                    <!-- Mã sản phẩm -->
+                    <td th:text="${item.id}">SP001</td>
+
+                    <!-- Tên sản phẩm kết hợp nhãn Giá cao (> 20 triệu) -->
+                    <td>
+                        <strong th:text="${item.name}">Tên sản phẩm</strong>
+                        <!-- Nhãn riêng dành cho sản phẩm giá cao >= 20.000.000 -->
+                        <span th:if="${item.price >= 20000000}" class="badge badge-danger">Cao cấp</span>
+                    </td>
+
+                    <!-- Link lọc nhóm sản phẩm render động theo mã nhóm bằng th:href -->
+                    <td>
+                        <a th:href="@{|/product/category/${item.categoryId}|}" class="link-category" th:text="${item.categoryName}">Xem nhóm</a>
+                    </td>
+
+                    <!-- Định dạng giá tiền có phân tách hàng nghìn bằng #numbers.formatDecimal -->
+                    <td class="text-right">
+                        <span th:text="${#numbers.formatDecimal(item.price, 0, 'COMMA', 0, 'POINT')}">0</span> đ
+                    </td>
+
+                    <!-- Số lượng tồn kho và nhãn cảnh báo tồn kho thấp (<= 5) -->
+                    <td class="text-center">
+                        <span th:text="${item.stock}">0</span>
+                        <div th:if="${item.stock > 0 and item.stock <= 5}">
+                            <span class="badge badge-warning">Sắp hết hàng</span>
+                        </div>
+                    </td>
+
+                    <!-- Trạng thái còn hàng / hết hàng với class CSS động bằng th:classappend -->
+                    <td class="text-center">
+                        <span th:classappend="${item.available} ? 'text-success' : 'text-danger'"
+                              th:text="${item.available ? 'Còn hàng' : 'Hết hàng'}">
+                        </span>
+                    </td>
+
+                    <!-- Link chi tiết sản phẩm render động theo mã sản phẩm bằng th:href -->
+                    <td class="text-center">
+                        <a th:href="@{|/product/detail/${item.id}|}" class="btn-detail">Chi tiết</a>
+                    </td>
+                </tr>
+
+                <!-- Xử lý nếu danh sách sản phẩm rỗng bằng th:if -->
+                <tr th:if="${#lists.isEmpty(products)}">
+                    <td colspan="9" class="empty-message">
+                        Chưa có sản phẩm nổi bật
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- BÀI 5: KHU VỰC ĐƠN HÀNG GẦN ĐÂY BẰNG ĐIỀU KIỆN VÀ SWITCH-CASE  -->
+    <!-- =============================================================== -->
+    <section class="card section-area">
+        <div class="section-header">
+            <h2>Khu Vực Đơn Hàng Gần Đây</h2>
+            <span class="badge badge-primary" th:text="'Tổng số: ' + ${#lists.size(orders)} + ' đơn hàng'">Tổng số: 0</span>
+        </div>
+
+        <!-- Sử dụng th:unless để chỉ hiển thị bảng khi danh sách không rỗng -->
+        <table class="data-table" th:unless="${#lists.isEmpty(orders)}">
+            <thead>
+                <tr>
+                    <th style="width: 110px;">Mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th style="width: 170px;">Ngày đặt hàng</th>
+                    <th style="width: 150px;">Tổng tiền</th>
+                    <th style="width: 170px;">Phương thức</th>
+                    <th style="width: 140px;">Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="order : ${orders}">
+                    <!-- Mã đơn hàng -->
+                    <td><strong th:text="${order.id}">HD001</strong></td>
+
+                    <!-- Tên khách hàng -->
+                    <td th:text="${order.customerName}">Nguyễn Văn A</td>
+
+                    <!-- Định dạng ngày đặt hàng bằng #dates.format -->
+                    <td class="text-center" th:text="${#dates.format(order.orderDate, 'dd/MM/yyyy HH:mm')}">01/01/2026 00:00</td>
+
+                    <!-- Định dạng tổng tiền bằng #numbers.formatDecimal -->
+                    <td class="text-right font-weight-bold">
+                        <span th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'COMMA', 0, 'POINT')}">0</span> đ
+                    </td>
+
+                    <!-- Phương thức thanh toán -->
+                    <td th:text="${order.paymentMethod}">Tiền mặt</td>
+
+                    <!-- Xử lý hiển thị trạng thái đơn hàng bằng th:switch và th:case -->
+                    <td class="text-center">
+                        <th:block th:switch="${order.status}">
+                            <span th:case="'NEW'" class="badge status-badge status-new">Đơn mới</span>
+                            <span th:case="'CONFIRMED'" class="badge status-badge status-confirmed">Đã xác nhận</span>
+                            <span th:case="'SHIPPING'" class="badge status-badge status-shipping">Đang giao</span>
+                            <span th:case="'DONE'" class="badge status-badge status-done">Hoàn tất</span>
+                            <span th:case="*" class="badge status-badge status-unknown">Không xác định</span>
+                        </th:block>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- Nếu danh sách đơn hàng rỗng thì hiển thị thông báo bằng th:if -->
+        <div th:if="${#lists.isEmpty(orders)}" class="empty-box">
+            <p class="empty-message">Chưa có đơn hàng gần đây</p>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer text-center">
+        <p>SOF3022 - Lập Trình Java 5 | Lab 3: Xây dựng giao diện Dashboard Bán Hàng với Thymeleaf</p>
+        <p><a th:href="@{/home/index}">Về Trang Chủ Lab 1</a></p>
+    </footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danh Mục Sản Phẩm</title>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<div class="container" style="max-width: 600px; margin-top: 50px;">
+    <div class="card" style="text-align: center; padding: 30px;">
+        <h2>Lọc Theo Danh Mục</h2>
+        <p>Mã danh mục được chọn: <strong class="text-primary" th:text="${categoryId}">LAPTOP</strong></p>
+        <p>Đây là trang danh mục được render động theo đường dẫn: <code>/product/category/<span th:text="${categoryId}"></span></code></p>
+        <div style="margin-top: 25px;">
+            <a th:href="@{/dashboard}" class="btn btn-active">Quay lại Dashboard</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>
